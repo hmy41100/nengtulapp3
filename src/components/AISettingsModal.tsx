@@ -1,11 +1,16 @@
-import React from 'react';
-import { Sparkles, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { Database, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { getSupabaseConfig, saveSupabaseRuntimeConfig } from '../lib/supabase';
 import { AIProvider, AISettings } from '../types';
 
 interface AISettingsModalProps {
   isOpen: boolean;
   settings: AISettings;
+  supabaseUserId: string | null;
+  supabaseStatus: 'connected' | 'unconfigured' | 'error';
+  supabaseError?: string | null;
   onUpdate: (next: AISettings) => void;
+  onReconnectSupabase: () => void;
   onClose: () => void;
 }
 
@@ -38,18 +43,37 @@ const PROVIDERS: {
 export const AISettingsModal: React.FC<AISettingsModalProps> = ({
   isOpen,
   settings,
+  supabaseUserId,
+  supabaseStatus,
+  supabaseError,
   onUpdate,
+  onReconnectSupabase,
   onClose,
 }) => {
+  const initialSb = getSupabaseConfig();
+  const [sbUrl, setSbUrl] = useState(initialSb.url);
+  const [sbAnonKey, setSbAnonKey] = useState(initialSb.anonKey);
+
   if (!isOpen) return null;
+
+  const isEnvConfigured = Boolean(
+    (import.meta.env.VITE_SUPABASE_URL || '').trim() &&
+      !(import.meta.env.VITE_SUPABASE_URL || '').includes('your-project-id') &&
+      (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim()
+  );
+
+  const handleSaveSupabase = () => {
+    saveSupabaseRuntimeConfig(sbUrl, sbAnonKey);
+    onReconnectSupabase();
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-      <div className="relative w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
+      <div className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-emerald-600" />
-            <h2 className="text-lg font-extrabold text-slate-900">AI 레시피 엔진 설정</h2>
+            <h2 className="text-lg font-extrabold text-slate-900">AI & 클라우드 저장소 설정</h2>
           </div>
           <button
             type="button"
@@ -60,6 +84,7 @@ export const AISettingsModal: React.FC<AISettingsModalProps> = ({
           </button>
         </div>
 
+        {/* AI Engine Providers */}
         <div className="space-y-2.5">
           {PROVIDERS.map((p) => {
             const active = settings.provider === p.id;
@@ -117,6 +142,74 @@ export const AISettingsModal: React.FC<AISettingsModalProps> = ({
             </p>
           </div>
         )}
+
+        {/* Supabase Anonymous Auth Status & Optional Runtime Setup */}
+        <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+              <Database className="h-4 w-4 text-emerald-600" />
+              Supabase 익명 인증 & RLS 클라우드 DB
+            </div>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                supabaseStatus === 'connected'
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : supabaseStatus === 'error'
+                    ? 'bg-rose-100 text-rose-700'
+                    : 'bg-slate-200 text-slate-600'
+              }`}
+            >
+              {supabaseStatus === 'connected'
+                ? '익명 세션 연결됨'
+                : supabaseStatus === 'error'
+                  ? '연결 오류'
+                  : '미설정 (로컬 저장 중)'}
+            </span>
+          </div>
+
+          {supabaseUserId && (
+            <div className="mt-2 flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[11px] text-slate-600">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+              <span className="truncate">
+                자동 부여 익명 ID: <code className="font-mono">{supabaseUserId}</code>
+              </span>
+            </div>
+          )}
+
+          {supabaseError && (
+            <p className="mt-2 text-[11px] text-rose-600">
+              ⚠️ {supabaseError} (현재 데이터는 브라우저 로컬에 안전하게 유지됩니다.)
+            </p>
+          )}
+
+          {!isEnvConfigured && (
+            <div className="mt-3 space-y-2">
+              <input
+                type="text"
+                value={sbUrl}
+                onChange={(e) => setSbUrl(e.target.value)}
+                placeholder="Supabase Project URL (https://xxx.supabase.co)"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-emerald-500"
+              />
+              <input
+                type="password"
+                value={sbAnonKey}
+                onChange={(e) => setSbAnonKey(e.target.value)}
+                placeholder="Supabase Anon Public Key"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-emerald-500"
+              />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleSaveSupabase}
+                  className="rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-700"
+                >
+                  Supabase 연결 적용
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
 
         <div className="mt-5 flex justify-end">
           <button

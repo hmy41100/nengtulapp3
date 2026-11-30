@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Activity,
   AlertTriangle,
   ChefHat,
   Clock,
@@ -23,6 +24,7 @@ interface FridgeViewProps {
   onDelete: (id: string) => void;
   onAdjustQuantity: (id: string, delta: number) => void;
   onCookWithIngredient: (id: string) => void;
+  onCheckNutrition: (name: string) => void;
   onLoadSamples: () => void;
   onGoToRecipes: () => void;
 }
@@ -37,6 +39,7 @@ export const FridgeView: React.FC<FridgeViewProps> = ({
   onDelete,
   onAdjustQuantity,
   onCookWithIngredient,
+  onCheckNutrition,
   onLoadSamples,
   onGoToRecipes,
 }) => {
@@ -399,6 +402,14 @@ export const FridgeView: React.FC<FridgeViewProps> = ({
                     >
                       <ChefHat className="h-3.5 w-3.5" />
                       요리
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onCheckNutrition(item.name)}
+                      className="rounded-lg p-1.5 text-slate-400 transition hover:bg-sky-50 hover:text-sky-600"
+                      title="칼로리 · 탄단지 영양성분 조회"
+                    >
+                      <Activity className="h-4 w-4" />
                     </button>
                     <button
                       type="button"

@@ -458,9 +458,9 @@ export const GitHubSyncModal: React.FC<GitHubSyncModalProps> = ({
             </div>
           </div>
           <p className="mt-3 rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500">
-            💡 <strong>GitHub Pages 배포 지원:</strong> 이 프로젝트에는{' '}
-            <code>.github/workflows/deploy.yml</code>이 포함되어 있어 GitHub 저장소의{' '}
-            <code>main</code> 브랜치에 푸시하면 무료 웹 호스팅(GitHub Pages)으로 바로 배포할 수 있습니다.
+            💡 <strong>GitHub Pages 배포 지원:</strong> 빌드 결과물이 <code>docs/</code> 폴더에
+            생성되므로 GitHub 저장소의 <strong>Settings → Pages → Deploy from a branch</strong>에서{' '}
+            <code>main</code> 브랜치와 <code>/docs</code> 폴더를 선택해 바로 배포할 수 있습니다.
           </p>
         </div>
       </div>
